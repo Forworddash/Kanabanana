@@ -1,0 +1,1 @@
+{"root":["./src/App.tsx","./src/boardOps.ts","./src/main.tsx","./src/storage.ts","./src/types.ts","./src/components/CardItem.tsx","./src/components/ColumnView.tsx"],"errors":true,"version":"5.9.3"}

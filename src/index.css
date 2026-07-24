@@ -1,0 +1,259 @@
+:root {
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --surface-2: #ebecf0;
+  --text: #172b4d;
+  --muted: #6b778c;
+  --border: #dfe1e6;
+  --accent: #f5c518;
+  --accent-ink: #172b4d;
+  --danger: #de350b;
+  --shadow: 0 1px 2px rgba(9, 30, 66, 0.16);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1d2125;
+    --surface: #22272b;
+    --surface-2: #2c333a;
+    --text: #c7d1db;
+    --muted: #8c9bab;
+    --border: #38414a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.app {
+  padding: 1.5rem;
+  min-height: 100vh;
+}
+
+.app__header h1 {
+  margin: 0 0 0.25rem;
+  font-size: 1.8rem;
+}
+
+.app__header p {
+  margin: 0 0 1.25rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* Board layout ------------------------------------------------------------ */
+.board {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  overflow-x: auto;
+  padding-bottom: 1rem;
+}
+
+.column {
+  background: var(--surface-2);
+  border-radius: 12px;
+  width: 280px;
+  flex: 0 0 280px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 8rem);
+}
+
+.column__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 0.75rem 0.5rem;
+}
+
+.column__header h2 {
+  margin: 0;
+  font-size: 0.95rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.column__count {
+  background: var(--surface);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 0.05rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.column__rename {
+  font-size: 0.95rem;
+  font-weight: 600;
+  width: 100%;
+  padding: 0.2rem 0.4rem;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.column__delete {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.9rem;
+  border-radius: 6px;
+  padding: 0.15rem 0.35rem;
+}
+
+.column__delete:hover {
+  background: var(--border);
+  color: var(--danger);
+}
+
+.column__cards {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 12px;
+}
+
+.column__cards--over {
+  background: rgba(245, 197, 24, 0.08);
+  border-radius: 8px;
+}
+
+.column__empty {
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-align: center;
+  padding: 1rem 0;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
+
+/* Cards ------------------------------------------------------------------- */
+.card {
+  background: var(--surface);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  padding: 0.55rem 0.6rem;
+  margin-bottom: 0.5rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+.card__grip {
+  cursor: grab;
+  color: var(--muted);
+  user-select: none;
+  touch-action: none;
+  padding-top: 0.05rem;
+}
+
+.card__grip:active {
+  cursor: grabbing;
+}
+
+.card__title {
+  flex: 1;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.card__actions {
+  display: flex;
+  gap: 0.1rem;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+.card:hover .card__actions {
+  opacity: 1;
+}
+
+.card__actions button {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.8rem;
+  padding: 0.1rem 0.2rem;
+  border-radius: 4px;
+}
+
+.card__actions button:hover {
+  background: var(--surface-2);
+}
+
+.card--editing textarea {
+  width: 100%;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  padding: 0.4rem;
+  font: inherit;
+  resize: vertical;
+  min-height: 3rem;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.card--overlay {
+  box-shadow: 0 8px 20px rgba(9, 30, 66, 0.35);
+  transform: rotate(2deg);
+  cursor: grabbing;
+}
+
+/* Add card / column forms ------------------------------------------------- */
+.column__add {
+  padding: 0.5rem 0.75rem 0.75rem;
+  display: flex;
+  gap: 0.4rem;
+}
+
+.column__add input,
+.add-column input {
+  flex: 1;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.4rem 0.5rem;
+  font: inherit;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.column__add input:focus,
+.add-column input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.column__add button,
+.add-column button {
+  border: none;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  border-radius: 6px;
+  padding: 0.4rem 0.7rem;
+  cursor: pointer;
+}
+
+.add-column {
+  flex: 0 0 280px;
+  display: flex;
+  gap: 0.4rem;
+}
