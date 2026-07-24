@@ -1,20 +1,30 @@
-import { useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { Card } from "../types";
 
 interface Props {
   card: Card;
-  onEdit: (id: string, title: string) => void;
+  columnId: string;
+  onOpen: (id: string) => void;
   onDelete: (id: string) => void;
 }
 
-export function CardItem({ card, onEdit, onDelete }: Props) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(card.title);
+/** yyyy-mm-dd (today), for overdue comparison. */
+function todayISO(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
 
+function formatDue(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+export function CardItem({ card, columnId, onOpen, onDelete }: Props) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: card.id,
+    data: { type: "card", columnId },
   });
 
   const style = {
@@ -23,50 +33,45 @@ export function CardItem({ card, onEdit, onDelete }: Props) {
     opacity: isDragging ? 0.4 : 1,
   };
 
-  function commit() {
-    onEdit(card.id, draft);
-    setEditing(false);
-  }
-
-  if (editing) {
-    return (
-      <li ref={setNodeRef} style={style} className="card card--editing">
-        <textarea
-          autoFocus
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={commit}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              commit();
-            }
-            if (e.key === "Escape") {
-              setDraft(card.title);
-              setEditing(false);
-            }
-          }}
-        />
-      </li>
-    );
-  }
+  const doneCount = card.checklist.filter((it) => it.done).length;
+  const hasChecklist = card.checklist.length > 0;
+  const overdue = card.dueDate !== null && card.dueDate < todayISO();
 
   return (
     <li ref={setNodeRef} style={style} className="card">
       <span className="card__grip" {...attributes} {...listeners} aria-label="Drag card">
         ⠿
       </span>
-      <span className="card__title" onDoubleClick={() => setEditing(true)}>
-        {card.title}
-      </span>
-      <span className="card__actions">
-        <button title="Edit" onClick={() => setEditing(true)}>
-          ✏️
-        </button>
-        <button title="Delete" onClick={() => onDelete(card.id)}>
-          🗑️
-        </button>
-      </span>
+
+      <div className="card__body" onClick={() => onOpen(card.id)}>
+        <span className="card__title">{card.title}</span>
+        {(card.dueDate || hasChecklist || card.description) && (
+          <div className="card__badges">
+            {card.dueDate && (
+              <span className={"badge" + (overdue ? " badge--overdue" : "")}>
+                📅 {formatDue(card.dueDate)}
+              </span>
+            )}
+            {hasChecklist && (
+              <span className={"badge" + (doneCount === card.checklist.length ? " badge--complete" : "")}>
+                ☑ {doneCount}/{card.checklist.length}
+              </span>
+            )}
+            {card.description && <span className="badge" title="Has description">📝</span>}
+          </div>
+        )}
+      </div>
+
+      <button
+        className="card__delete"
+        title="Delete card"
+        onClick={(e) => {
+          e.stopPropagation();
+          onDelete(card.id);
+        }}
+      >
+        🗑️
+      </button>
     </li>
   );
 }

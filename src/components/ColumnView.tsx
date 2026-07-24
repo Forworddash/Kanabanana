@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useDroppable } from "@dnd-kit/core";
-import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { useSortable, SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import type { Card, Column } from "../types";
 import { CardItem } from "./CardItem";
 
@@ -8,7 +9,7 @@ interface Props {
   column: Column;
   cards: Card[];
   onAddCard: (columnId: string, title: string) => void;
-  onEditCard: (id: string, title: string) => void;
+  onOpenCard: (id: string) => void;
   onDeleteCard: (id: string) => void;
   onRename: (columnId: string, title: string) => void;
   onDeleteColumn: (columnId: string) => void;
@@ -18,7 +19,7 @@ export function ColumnView({
   column,
   cards,
   onAddCard,
-  onEditCard,
+  onOpenCard,
   onDeleteCard,
   onRename,
   onDeleteColumn,
@@ -27,8 +28,23 @@ export function ColumnView({
   const [renaming, setRenaming] = useState(false);
   const [nameDraft, setNameDraft] = useState(column.title);
 
-  // The column body is a droppable so cards can be dropped into an empty column.
-  const { setNodeRef, isOver } = useDroppable({ id: column.id });
+  // The column is itself a sortable item (so columns can be reordered).
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: column.id,
+    data: { type: "column" },
+  });
+
+  // The cards list is a droppable so cards can be dropped into an empty column.
+  const { setNodeRef: setCardsRef, isOver } = useDroppable({
+    id: `cards:${column.id}`,
+    data: { type: "cards", columnId: column.id },
+  });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
 
   function submitCard(e: React.FormEvent) {
     e.preventDefault();
@@ -37,8 +53,11 @@ export function ColumnView({
   }
 
   return (
-    <section className="column">
+    <section ref={setNodeRef} style={style} className="column">
       <header className="column__header">
+        <span className="column__grip" {...attributes} {...listeners} aria-label="Drag column">
+          ⠿
+        </span>
         {renaming ? (
           <input
             autoFocus
@@ -78,11 +97,17 @@ export function ColumnView({
 
       <SortableContext items={column.cardIds} strategy={verticalListSortingStrategy}>
         <ul
-          ref={setNodeRef}
+          ref={setCardsRef}
           className={"column__cards" + (isOver ? " column__cards--over" : "")}
         >
           {cards.map((card) => (
-            <CardItem key={card.id} card={card} onEdit={onEditCard} onDelete={onDeleteCard} />
+            <CardItem
+              key={card.id}
+              card={card}
+              columnId={column.id}
+              onOpen={onOpenCard}
+              onDelete={onDeleteCard}
+            />
           ))}
           {cards.length === 0 && <li className="column__empty">Drop cards here</li>}
         </ul>
