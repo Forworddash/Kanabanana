@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kanabanana
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: kanabanana
+  template:
+    metadata:
+      labels:
+        app: kanabanana
+    spec:
+      containers:
+        - name: web
+          image: kanabanana:v1
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kanabanana
+spec:
+  type: NodePort
+  selector:
+    app: kanabanana
+  ports:
+    - port: 80
+      nodePort: 30080
