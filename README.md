@@ -20,11 +20,81 @@ A tiny Kanban board built with **React + TypeScript + Vite**, drag-and-drop by
 ## Getting started
 
 ```bash
+git clone https://github.com/Forworddash/Kanabanana.git
+cd Kanabanana
+```
+
+Then either run it [locally with Node](#run-locally) (best for development) or
+[in a local Kubernetes cluster](#run-on-kubernetes-kind).
+
+### Run locally
+
+Requires Node.js 22 (the version the Docker image builds with) and npm.
+
+```bash
 npm install
 npm run dev      # start the dev server (http://localhost:5173)
 npm run build    # type-check + production build into dist/
 npm run preview  # preview the production build
 ```
+
+### Run on Kubernetes (kind)
+
+[kind](https://kind.sigs.k8s.io/) runs a Kubernetes cluster inside Docker. Node
+isn't needed for this route, since the app is built inside the image.
+
+**Prerequisites:** install these and make sure Docker is running:
+
+- [Docker](https://docs.docker.com/get-docker/)
+- [kind](https://kind.sigs.k8s.io/docs/user/quick-start/#installation)
+- [kubectl](https://kubernetes.io/docs/tasks/tools/)
+
+On Linux, if `docker ps` gives a permission error, follow Docker's
+[post-install steps](https://docs.docker.com/engine/install/linux-postinstall/).
+
+From the repo root:
+
+```bash
+# 1. Create the cluster (maps localhost:8080 into it)
+kind create cluster --name kanabanana --config kind.yaml
+
+# 2. Build the image and copy it into the cluster
+docker build -t kanabanana:v1 .
+kind load docker-image kanabanana:v1 --name kanabanana
+
+# 3. Deploy and wait until it's ready
+kubectl apply -f k8s.yaml
+kubectl rollout status deployment/kanabanana
+```
+
+Open <http://localhost:8080>.
+
+**After changing the code**, rebuild, reload and restart:
+
+```bash
+docker build -t kanabanana:v1 .
+kind load docker-image kanabanana:v1 --name kanabanana
+kubectl rollout restart deployment/kanabanana
+```
+
+**To remove everything**, delete the cluster:
+
+```bash
+kind delete cluster --name kanabanana
+```
+
+**Troubleshooting**
+
+- `ErrImagePull` / `ImagePullBackOff` in `kubectl get pods`: the image isn't in
+  the cluster. Run the `kind load` command again.
+- Port 8080 already in use: change `hostPort` in `kind.yaml`, then delete and
+  recreate the cluster.
+- `kubectl` is talking to a different cluster: run
+  `kubectl config use-context kind-kanabanana`.
+
+Boards are stored in your browser, not in the cluster, so deleting the cluster
+doesn't delete them. Storage is per address: boards made on `localhost:5173`
+won't appear on `localhost:8080`. Use Export / Import to move them.
 
 ## Project structure
 
@@ -40,6 +110,9 @@ npm run preview  # preview the production build
 | `src/components/CardItem.tsx` | A single card (sortable, with badges) |
 | `src/components/CardModal.tsx` | Card detail panel (description/dates/checklist) |
 | `src/components/BoardTabs.tsx` | Board switcher tabs |
+| `Dockerfile` | Builds the app and serves it with nginx |
+| `kind.yaml` | Local kind cluster config (host port 8080 → node port 30080) |
+| `k8s.yaml` | Kubernetes Deployment (3 replicas) and NodePort Service |
 
 ### How undo works with drag
 
